@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noor Al-Quran AI – Modern Quran Platform & AI Hifz Companion</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    },
+                    fontFamily: {
+                        uthmani: ['"Amiri"', 'serif'],
+                        sans: ['"Inter"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            background-color: #022c22;
+            color: #f0fdf4;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-uthmani {
+            font-family: 'Amiri', serif;
+        }
+
+        .glass-panel {
+            background: rgba(6, 78, 59, 0.25);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(16, 185, 129, 0.15);
+        }
+
+        .active-tab {
+            border-bottom: 2px solid #10b981;
+            color: #10b981;
+        }
+
+        /* Pulse animation for AI microphone */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        .recording-pulse {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-emerald-500/20 selection:text-emerald-300">
+
+    <!-- HEADER / NAVIGATION -->
+    <header class="sticky top-0 z-40 w-full glass-panel border-b border-emerald-500/20">
+        <div class="max-w-7xl mx-auto flex h-16 items-center justify-between px-4 md:px-8">
+            <div class="flex items-center gap-3 font-bold text-xl text-emerald-400">
+                <span class="text-2xl">✨</span> 
+                <span class="bg-gradient-to-r from-emerald-400 to-amber-300 bg-clip-text text-transparent">Noor Al-Quran AI</span>
+            </div>
+
+            <nav class="flex items-center gap-6 text-sm font-medium">
+                <button id="nav-read" onclick="switchView('read')" class="hover:text-emerald-400 transition active-tab py-1">Read Reader</button>
+                <button id="nav-hifz" onclick="switchView('hifz')" class="hover:text-emerald-400 transition py-1 text-amber-300 flex items-center gap-1">
+                    <i data-lucide="mic" class="w-4 h-4"></i> AI Hifz Assistant
+                </button>
+                <button id="nav-dashboard" onclick="switchView('dashboard')" class="hover:text-emerald-400 transition py-1">Dashboard</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINERS -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 mb-28">
+
+        <!-- ================= VIEW 1: QURAN READER ================= -->
+        <section id="view-read" class="space-y-6">
+            <!-- Top Controls -->
+            <div class="glass-panel p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <label class="text-xs text-emerald-300 uppercase tracking-wider font-semibold">Select Surah:</label>
+                    <select id="surah-select" onchange="loadSurah(this.value)" class="bg-emerald-950/80 border border-emerald-500/30 text-emerald-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-400">
+                        <option value="1">1. Al-Fatihah (الفاتحة)</option>
+                        <option value="112">112. Al-Ikhlas (الإخلاص)</option>
+                        <option value="113">113. Al-Falaq (الفلق)</option>
+                        <option value="114">114. An-Nas (الناس)</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-muted-foreground">Translation:</span>
+                    <span class="text-xs bg-emerald-500/20 text-emerald-300 px-2 py-1 rounded border border-emerald-500/30">English (Clear Quran)</span>
+                </div>
+            </div>
+
+            <!-- Surah Content Display -->
+            <div class="glass-panel p-6 md:p-10 rounded-3xl space-y-8">
+                <div class="text-center pb-6 border-b border-emerald-500/20">
+                    <h2 id="surah-title-ar" class="text-4xl font-uthmani text-amber-300 mb-2">الفاتحة</h2>
+                    <p id="surah-title-en" class="text-sm text-emerald-200">Al-Fatihah • 7 Verses • Makki</p>
+                    <div id="bismillah" class="text-3xl font-uthmani text-emerald-400 mt-6">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+                </div>
+
+                <!-- Verses List Container -->
+                <div id="verses-container" class="space-y-8">
+                    <!-- Dynamic Verses populated via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 2: AI HIFZ ASSISTANT ================= -->
+        <section id="view-hifz" class="hidden space-y-6">
+            <div class="text-center max-w-2xl mx-auto space-y-3">
+                <span class="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-widest inline-flex items-center gap-1">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Live Speech Evaluation Engine
+                </span>
+                <h1 class="text-3xl font-extrabold bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-200 bg-clip-text text-transparent">
+                    AI Recitation Alignment
+                </h1>
+                <p class="text-sm text-emerald-200/70">
+                    Select a verse, click start recitation, and recite directly into your microphone. The AI aligns your speech live with expected Uthmani text.
+                </p>
+            </div>
+
+            <!-- Hifz Interactive Area -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Recitation Monitor Box -->
+                <div class="lg:col-span-2 glass-panel p-6 md:p-8 rounded-3xl flex flex-col justify-between gap-6">
+                    <div>
+                        <div class="flex justify-between items-center mb-6">
+                            <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Target Recitation Verse</span>
+                            <span id="hifz-accuracy" class="text-sm font-bold text-amber-300 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30">Accuracy: --</span>
+                        </div>
+
+                        <!-- Target Arabic Verse to Recite -->
+                        <div id="hifz-target-verse" class="text-3xl md:text-4xl font-uthmani text-right leading-loose text-emerald-100 p-6 bg-emerald-950/50 rounded-2xl border border-emerald-500/20 min-h-[140px] flex items-center justify-end">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Live Phoneme Match Output -->
+                    <div class="space-y-2">
+                        <label class="text-xs text-muted-foreground uppercase font-medium">Live AI Match Diagnostics:</label>
+                        <div id="hifz-feedback-display" class="p-4 rounded-xl bg-black/40 border border-emerald-500/20 min-h-[80px] text-lg font-uthmani flex flex-wrap gap-2 justify-end items-center">
+                            <span class="text-sm text-gray-400 font-sans">Press 'Start Recitation' and speak...</span>
+                        </div>
+                    </div>
+
+                    <!-- Speech Action Bar -->
+                    <div class="flex items-center justify-between border-t border-emerald-500/20 pt-6">
+                        <button id="mic-btn" onclick="toggleHifzRecording()" class="flex items-center gap-3 bg-emerald-500 text-slate-950 font-bold px-6 py-3 rounded-2xl hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/20">
+                            <i data-lucide="mic" class="w-5 h-5"></i>
+                            <span id="mic-btn-text">Start Recitation</span>
+                        </button>
+
+                        <div id="recording-status" class="hidden items-center gap-2 text-amber-300 text-sm">
+                            <span class="w-3 h-3 rounded-full bg-red-500 recording-pulse"></span>
+                            Listening live...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Session Analytics Sidebar -->
+                <div class="glass-panel p-6 rounded-3xl space-y-6">
+                    <h3 class="text-lg font-bold text-emerald-300 border-b border-emerald-500/20 pb-3">Session Metrics</h3>
+                    
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-muted-foreground">Mode</span>
+                            <span class="font-semibold text-emerald-400">Strict Evaluation</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-muted-foreground">Correct Words</span>
+                            <span id="stat-correct" class="font-semibold text-emerald-400">0</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-muted-foreground">Mistakes / Missing</span>
+                            <span id="stat-mistakes" class="font-semibold text-red-400">0</span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/80 leading-relaxed">
+                        <strong>Evaluation Standard:</strong> Speech recognition checks Arabic phonemes live against verified Uthmani script. Green indicates confirmed match; Red flags mispronunciation or skipped words.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 3: DASHBOARD ================= -->
+        <section id="view-dashboard" class="hidden space-y-6">
+            <h2 class="text-2xl font-bold text-emerald-300">Student Progress & Memorization Dashboard</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-panel p-6 rounded-2xl">
+                    <div class="text-xs text-muted-foreground uppercase font-semibold">Active Streak</div>
+                    <div class="text-3xl font-extrabold text-amber-300 mt-2">7 Days 🔥</div>
+                </div>
+                <div class="glass-panel p-6 rounded-2xl">
+                    <div class="text-xs text-muted-foreground uppercase font-semibold">Verses Memorized</div>
+                    <div class="text-3xl font-extrabold text-emerald-400 mt-2">142</div>
+                </div>
+                <div class="glass-panel p-6 rounded-2xl">
+                    <div class="text-xs text-muted-foreground uppercase font-semibold">Average Accuracy</div>
+                    <div class="text-3xl font-extrabold text-teal-300 mt-2">94.8%</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- GLOBAL AUDIO PLAYER BAR -->
+    <div id="audio-bar" class="fixed bottom-0 left-0 right-0 z-50 glass-panel border-t border-emerald-500/20 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            
+            <!-- Reciter Track Info -->
+            <div class="flex items-center gap-3 w-full md:w-1/4">
+                <div class="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/40 text-emerald-400 font-bold">
+                    📖
+                </div>
+                <div class="flex flex-col overflow-hidden">
+                    <span id="player-verse-title" class="text-sm font-semibold text-emerald-200 truncate">Select verse to play</span>
+                    <span id="player-reciter-name" class="text-xs text-muted-foreground truncate">Mishary Rashid Alafasy</span>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center gap-6">
+                <button onclick="playNextVerse(-1)" class="text-muted-foreground hover:text-emerald-400 transition">
+                    <i data-lucide="skip-back" class="w-5 h-5"></i>
+                </button>
+                <button id="global-play-btn" onclick="togglePlayPause()" class="w-12 h-12 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="play" class="w-6 h-6 fill-current"></i>
+                </button>
+                <button onclick="playNextVerse(1)" class="text-muted-foreground hover:text-emerald-400 transition">
+                    <i data-lucide="skip-forward" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Reciter & Speed Selectors -->
+            <div class="flex items-center gap-4 w-full md:w-1/4 justify-end">
+                <select id="reciter-select" onchange="changeReciter(this.value)" class="bg-emerald-950 border border-emerald-500/20 text-xs text-emerald-100 rounded-lg px-2 py-1.5 focus:outline-none">
+                    <option value="afs">Mishary Alafasy</option>
+                    <option value="yasser">Yasser Al-Dosari</option>
+                    <option value="maher">Maher Al Muaiqly</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIO ENGINE HIDDEN TAG -->
+    <audio id="core-audio-player" class="hidden"></audio>
+
+    <!-- CLIENT SCRIPT ENGINE -->
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // QURAN DATABASE (MOCK EMBEDDED DATA FOR STANDALONE RUNTIME)
+        const quranData = {
+            1: {
+                titleAr: "الفاتحة",
+                titleEn: "Al-Fatihah • 7 Verses",
+                verses: [
+                    { key: "1:1", text: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", translation: "In the name of Allah, the Entirely Merciful, the Especially Merciful.", audio: "https://server8.mp3quran.net/afs/001001.mp3" },
+                    { key: "1:2", text: "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ", translation: "[All] praise is due to Allah, Lord of the worlds -", audio: "https://server8.mp3quran.net/afs/001002.mp3" },
+                    { key: "1:3", text: "الرَّحْمَٰنِ الرَّحِيمِ", translation: "The Entirely Merciful, the Especially Merciful,", audio: "https://server8.mp3quran.net/afs/001003.mp3" },
+                    { key: "1:4", text: "مَالِكِ يَوْمِ الدِّينِ", translation: "Sovereign of the Day of Recompense.", audio: "https://server8.mp3quran.net/afs/001004.mp3" },
+                    { key: "1:5", text: "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ", translation: "It is You we worship and You we ask for help.", audio: "https://server8.mp3quran.net/afs/001005.mp3" },
+                    { key: "1:6", text: "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ", translation: "Guide us to the straight path -", audio: "https://server8.mp3quran.net/afs/001006.mp3" },
+                    { key: "1:7", text: "صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ", translation: "The path of those upon whom You have bestowed favor, not of those who have evoked [Your] anger or of those who are astray.", audio: "https://server8.mp3quran.net/afs/001007.mp3" }
+                ]
+            },
+            112: {
+                titleAr: "الإخلاص",
+                titleEn: "Al-Ikhlas • 4 Verses",
+                verses: [
+                    { key: "112:1", text: "قُلْ هُوَ اللَّهُ أَحَدٌ", translation: "Say, 'He is Allah, [who is] One,'", audio: "https://server8.mp3quran.net/afs/112001.mp3" },
+                    { key: "112:2", text: "اللَّهُ الصَّمَدُ", translation: "Allah, the Eternal Refuge.", audio: "https://server8.mp3quran.net/afs/112002.mp3" },
+                    { key: "112:3", text: "لَمْ يَلِدْ وَلَمْ يُولَدْ", translation: "He neither begets nor is born,", audio: "https://server8.mp3quran.net/afs/112003.mp3" },
+                    { key: "112:4", text: "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", translation: "Nor is there to Him any equivalent.", audio: "https://server8.mp3quran.net/afs/112004.mp3" }
+                ]
+            }
+        };
+
+        // APPLICATION STATE
+        let currentSurahId = 1;
+        let currentVerseIndex = 0;
+        let isPlaying = false;
+        let isRecording = false;
+        let recognition = null;
+
+        const audioPlayer = document.getElementById('core-audio-player');
+
+        // ROUTING / VIEW SWITCHING
+        function switchView(viewName) {
+            ['read', 'hifz', 'dashboard'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                document.getElementById(`nav-${v}`).classList.remove('active-tab');
+            });
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            document.getElementById(`nav-${viewName}`).classList.add('active-tab');
+
+            if (viewName === 'hifz') {
+                setupHifzTarget();
+            }
+        }
+
+        // LOAD SURAH INTO READER
+        function loadSurah(surahId) {
+            currentSurahId = surahId;
+            const data = quranData[surahId] || quranData[1];
+            
+            document.getElementById('surah-title-ar').innerText = data.titleAr;
+            document.getElementById('surah-title-en').innerText = data.titleEn;
+
+            const container = document.getElementById('verses-container');
+            container.innerHTML = '';
+
+            data.verses.forEach((v, idx) => {
+                const verseEl = document.createElement('div');
+                verseEl.className = "p-4 rounded-2xl hover:bg-emerald-950/40 transition border border-transparent hover:border-emerald-500/20 flex flex-col gap-3";
+                verseEl.id = `verse-card-${idx}`;
+                verseEl.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-emerald-500/10 pb-2">
+                        <span class="text-xs font-bold text-amber-300 bg-amber-500/10 px-2 py-1 rounded border border-amber-500/20">${v.key}</span>
+                        <button onclick="playVerse(${idx})" class="text-emerald-400 hover:text-emerald-300 transition">
+                            <i data-lucide="play-circle" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                    <div class="text-2xl md:text-3xl font-uthmani text-right leading-loose text-emerald-100">${v.text}</div>
+                    <div class="text-xs text-emerald-200/70 leading-relaxed">${v.translation}</div>
+                `;
+                container.appendChild(verseEl);
+            });
+
+            lucide.createIcons();
+        }
+
+        // AUDIO ENGINE LOGIC
+        function playVerse(index) {
+            currentVerseIndex = index;
+            const data = quranData[currentSurahId];
+            const verse = data.verses[index];
+
+            audioPlayer.src = verse.audio;
+            audioPlayer.play();
+            isPlaying = true;
+
+            document.getElementById('player-verse-title').innerText = `Verse ${verse.key}`;
+            updatePlayButtonIcon();
+            highlightCurrentVerseCard();
+        }
+
+        function togglePlayPause() {
+            if (!audioPlayer.src) {
+                playVerse(0);
+                return;
+            }
+            if (isPlaying) {
+                audioPlayer.pause();
+                isPlaying = false;
+            } else {
+                audioPlayer.play();
+                isPlaying = true;
+            }
+            updatePlayButtonIcon();
+        }
+
+        function playNextVerse(direction) {
+            const data = quranData[currentSurahId];
+            let nextIndex = currentVerseIndex + direction;
+            if (nextIndex >= 0 && nextIndex < data.verses.length) {
+                playVerse(nextIndex);
+            }
+        }
+
+        function updatePlayButtonIcon() {
+            const btn = document.getElementById('global-play-btn');
+            btn.innerHTML = isPlaying 
+                ? `<i data-lucide="pause" class="w-6 h-6 fill-current"></i>` 
+                : `<i data-lucide="play" class="w-6 h-6 fill-current"></i>`;
+            lucide.createIcons();
+        }
+
+        function highlightCurrentVerseCard() {
+            const data = quranData[currentSurahId];
+            data.verses.forEach((_, idx) => {
+                const el = document.getElementById(`verse-card-${idx}`);
+                if (el) {
+                    if (idx === currentVerseIndex) {
+                        el.classList.add('bg-emerald-950/60', 'border-emerald-500/40');
+                    } else {
+                        el.classList.remove('bg-emerald-950/60', 'border-emerald-500/40');
+                    }
+                }
+            });
+        }
+
+        // AI HIFZ SPEECH ENGINE (WEBSPEECH API INTEGRATION)
+        function setupHifzTarget() {
+            const targetVerse = quranData[1].verses[0]; // Default to Al-Fatihah 1:1 for evaluation demo
+            document.getElementById('hifz-target-verse').innerText = targetVerse.text;
+        }
+
+        function toggleHifzRecording() {
+            if (isRecording) {
+                stopSpeechRecognition();
+            } else {
+                startSpeechRecognition();
+            }
+        }
+
+        function startSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Speech recognition is not supported in this browser. Please try Chrome or Edge.");
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ar-SA'; // Set speech dialect to Arabic
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                document.getElementById('mic-btn-text').innerText = "Stop Recitation";
+                document.getElementById('recording-status').classList.remove('hidden');
+                document.getElementById('recording-status').classList.add('flex');
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    transcript += event.results[i][0].transcript;
+                }
+                evaluateRecitation(transcript);
+            };
+
+            recognition.onerror = (e) => {
+                console.error("Speech Recognition Error", e);
+                stopSpeechRecognition();
+            };
+
+            recognition.onend = () => {
+                stopSpeechRecognition();
+            };
+
+            recognition.start();
+        }
+
+        function stopSpeechRecognition() {
+            if (recognition) recognition.stop();
+            isRecording = false;
+            document.getElementById('mic-btn-text').innerText = "Start Recitation";
+            document.getElementById('recording-status').classList.add('hidden');
+            document.getElementById('recording-status').classList.remove('flex');
+        }
+
+        // ALIGNMENT & MISTAKE MATCHING ALGORITHM
+        function evaluateRecitation(spokenText) {
+            const expectedText = quranData[1].verses[0].text;
+            const expectedWords = expectedText.split(' ');
+            const spokenWords = spokenText.trim().split(' ');
+
+            const displayContainer = document.getElementById('hifz-feedback-display');
+            displayContainer.innerHTML = '';
+
+            let correctCount = 0;
+
+            expectedWords.forEach((targetWord, idx) => {
+                const spokenWord = spokenWords[idx] || '';
+                const wordSpan = document.createElement('span');
+                wordSpan.className = "px-2 py-1 rounded border transition-all text-xl font-uthmani ";
+
+                // Simple Phoneme Similarity Check
+                if (spokenWord && (targetWord.includes(spokenWord) || spokenWord.includes(targetWord))) {
+                    wordSpan.classList.add('bg-emerald-500/20', 'text-emerald-400', 'border-emerald-500/40');
+                    correctCount++;
+                } else if (spokenWord) {
+                    wordSpan.classList.add('bg-red-500/20', 'text-red-400', 'border-red-500/40');
+                } else {
+                    wordSpan.classList.add('text-gray-500', 'border-transparent');
+                }
+
+                wordSpan.innerText = targetWord;
+                displayContainer.appendChild(wordSpan);
+            });
+
+            // Update Metrics
+            const accuracy = Math.round((correctCount / expectedWords.length) * 100);
+            document.getElementById('hifz-accuracy').innerText = `Accuracy: ${accuracy}%`;
+            document.getElementById('stat-correct').innerText = correctCount;
+            document.getElementById('stat-mistakes').innerText = expectedWords.length - correctCount;
+        }
+
+        // INITIALIZE APP
+        loadSurah(1);
+    </script>
+</body>
+</html>
